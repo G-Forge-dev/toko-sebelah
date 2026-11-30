@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
+ * @property int $store_id
  * @property string $name
  * @property int $price
  * @property int $stock
@@ -21,8 +23,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $image_mime
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Store $store
  */
-#[Fillable(['name', 'price', 'stock', 'description', 'image_blob', 'image_mime'])]
+#[Fillable(['store_id', 'name', 'price', 'stock', 'description', 'image_blob', 'image_mime'])]
 #[Hidden(['image_blob'])]
 class Product extends Model
 {
@@ -47,6 +50,14 @@ class Product extends Model
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);
+    }
+
+    /**
+     * @return BelongsTo<Store, $this>
+     */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
     }
 
     public function imageUrl(): string

@@ -3,12 +3,14 @@
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 
 test('admins can create a product with an uploaded image', function () {
     $admin = User::factory()->admin()->create();
+    $store = Store::factory()->for($admin)->create();
 
     Livewire::actingAs($admin)
         ->test('pages::admin.products')
@@ -24,6 +26,7 @@ test('admins can create a product with an uploaded image', function () {
     $product = Product::query()->sole();
 
     expect($product->name)->toBe('Produk Uji')
+        ->and($product->store_id)->toBe($store->id)
         ->and($product->image_blob)->not->toBeNull()
         ->and($product->image_mime)->toBe('image/jpeg');
 });

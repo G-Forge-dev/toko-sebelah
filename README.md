@@ -1,6 +1,6 @@
 # Toko Sebelah
 
-Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4, dan Flux. Pengunjung dapat melihat katalog, memasukkan produk ke keranjang, checkout dengan alamat pengiriman, lalu membayar melalui **Midtrans Snap sandbox**. Status pesanan hanya berubah lewat **webhook Midtrans** yang diverifikasi dengan signature, bukan lewat callback browser. Admin dapat mengelola produk beserta gambar dan memproses pesanan sesuai alur status.
+Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4, dan Flux. Pengunjung dapat melihat katalog dari beberapa toko, membuka toko sendiri, memasukkan produk ke keranjang, checkout dengan alamat pengiriman, lalu membayar melalui **Midtrans Snap sandbox**. Status pesanan hanya berubah lewat **webhook Midtrans** yang diverifikasi dengan signature, bukan lewat callback browser. Admin dapat mengelola produk beserta gambar dan memproses pesanan sesuai alur status.
 
 **Live demo:** <https://toko-sebelah.onrender.com> — ganti dengan URL Render setelah deployment.
 
@@ -18,6 +18,10 @@ Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4
 | --- | --- |
 | ![Admin pesanan](docs/screenshots/admin-orders.png) | ![Modal produk](docs/screenshots/admin-product-modal.png) |
 
+| Halaman toko |
+| --- |
+| ![Halaman toko](docs/screenshots/store-page.png) |
+
 | Snap sandbox |
 | --- |
 | ![Snap sandbox](docs/screenshots/snap-sandbox.png) |
@@ -27,6 +31,7 @@ Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4
 ## Fitur
 
 - Katalog dan detail produk dengan gambar yang disimpan sebagai blob di database.
+- Halaman toko publik dan flow "Buka Toko" untuk user login; setiap produk terhubung ke satu toko.
 - Keranjang permanen per akun; guest diarahkan ke login sebelum berbelanja.
 - Checkout atomik: stok, order, snapshot item, dan pengosongan keranjang dalam satu transaksi database.
 - Pembayaran Midtrans Snap sandbox dengan Snap token yang dibuat di server.
@@ -52,8 +57,9 @@ Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4
 | --- | --- | --- |
 | Admin | `admin@tokosebelah.test` | `password` |
 | User | `user@tokosebelah.test` | `password` |
+| Penjual | `seller@tokosebelah.test` | `password` |
 
-Akun user sudah memiliki 2 item keranjang dan 4 pesanan contoh dengan status `pending`, `paid`, `shipped`, dan `completed`.
+Akun user sudah memiliki 2 item keranjang dan 4 pesanan contoh dengan status `pending`, `paid`, `shipped`, dan `completed`. Akun penjual memiliki toko **Kedai Kanvas**.
 
 Kartu uji Midtrans sandbox:
 

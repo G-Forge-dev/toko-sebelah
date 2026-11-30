@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
@@ -38,12 +39,43 @@ class DatabaseSeeder extends Seeder
         );
         $user->forceFill(['email_verified_at' => now()])->save();
 
+        $seller = User::updateOrCreate(
+            ['email' => 'seller@tokosebelah.test'],
+            [
+                'name' => 'Penjual Demo',
+                'password' => 'password',
+                'role' => 'user',
+            ],
+        );
+        $seller->forceFill(['email_verified_at' => now()])->save();
+
+        $officialStore = Store::updateOrCreate(
+            ['slug' => 'toko-sebelah'],
+            [
+                'user_id' => $admin->id,
+                'name' => 'Toko Sebelah',
+                'description' => 'Toko resmi Toko Sebelah. Menyediakan kaos, tumbler, topi, dan hoodie pilihan untuk kebutuhan harian.',
+                'is_active' => true,
+            ],
+        );
+
+        $sellerStore = Store::updateOrCreate(
+            ['slug' => 'kedai-kanvas'],
+            [
+                'user_id' => $seller->id,
+                'name' => 'Kedai Kanvas',
+                'description' => 'Toko milik Penjual Demo. Menjual tas kanvas, dompet, gelang kulit, dan stiker vinyl buatan lokal.',
+                'is_active' => true,
+            ],
+        );
+
         if (Product::query()->count() > 0) {
             return;
         }
 
         $products = collect([
             [
+                'store_id' => $officialStore->id,
                 'name' => 'Kaos Combed 30s',
                 'price' => 85000,
                 'stock' => 24,
@@ -51,6 +83,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'kaos-combed.jpg',
             ],
             [
+                'store_id' => $officialStore->id,
                 'name' => 'Tumbler Stainless 500ml',
                 'price' => 120000,
                 'stock' => 15,
@@ -58,6 +91,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'tumbler-stainless.jpg',
             ],
             [
+                'store_id' => $sellerStore->id,
                 'name' => 'Tote Bag Kanvas',
                 'price' => 65000,
                 'stock' => 30,
@@ -65,6 +99,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'tote-bag-kanvas.jpg',
             ],
             [
+                'store_id' => $officialStore->id,
                 'name' => 'Topi Baseball Classic',
                 'price' => 75000,
                 'stock' => 0,
@@ -72,6 +107,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'topi-baseball.jpg',
             ],
             [
+                'store_id' => $sellerStore->id,
                 'name' => 'Dompet Kanvas Mini',
                 'price' => 45000,
                 'stock' => 12,
@@ -79,6 +115,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'dompet-kanvas.jpg',
             ],
             [
+                'store_id' => $sellerStore->id,
                 'name' => 'Gelang Tali Kulit',
                 'price' => 25000,
                 'stock' => 50,
@@ -86,6 +123,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'gelang-kulit.jpg',
             ],
             [
+                'store_id' => $officialStore->id,
                 'name' => 'Hoodie Fleece Navy',
                 'price' => 150000,
                 'stock' => 8,
@@ -93,6 +131,7 @@ class DatabaseSeeder extends Seeder
                 'image' => 'hoodie-fleece.jpg',
             ],
             [
+                'store_id' => $sellerStore->id,
                 'name' => 'Stiker Vinyl Pack',
                 'price' => 30000,
                 'stock' => 0,
@@ -101,6 +140,7 @@ class DatabaseSeeder extends Seeder
             ],
         ])->map(function (array $data): Product {
             return Product::create([
+                'store_id' => $data['store_id'],
                 'name' => $data['name'],
                 'price' => $data['price'],
                 'stock' => $data['stock'],

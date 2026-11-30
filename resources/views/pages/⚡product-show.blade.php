@@ -78,6 +78,16 @@ new #[Title('Detail Produk')] class extends Component {
 
             <h1 class="mt-3 text-3xl font-bold tracking-tight text-stone-900">{{ $product->name }}</h1>
             <p class="mt-2 text-2xl font-semibold text-lime-700">{{ \App\Support\Money::format($product->price) }}</p>
+            <p class="mt-2 text-sm text-stone-500">
+                Dijual oleh
+                <a
+                    href="{{ route('stores.show', $product->store) }}"
+                    wire:navigate
+                    class="font-medium text-lime-700 hover:underline"
+                >
+                    {{ $product->store->name }}
+                </a>
+            </p>
 
             <div class="mt-6 max-w-none text-stone-600">
                 {!! nl2br(e($product->description)) !!}
