@@ -3,7 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\CartItem;
-use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Store;
 use App\Models\User;
@@ -151,42 +151,50 @@ class DatabaseSeeder extends Seeder
         });
 
         CartItem::create(['user_id' => $user->id, 'product_id' => $products[0]->id, 'qty' => 2]);
-        CartItem::create(['user_id' => $user->id, 'product_id' => $products[1]->id, 'qty' => 1]);
+        CartItem::create(['user_id' => $user->id, 'product_id' => $products[2]->id, 'qty' => 1]);
 
-        $seededOrders = [
+        $seededPayments = [
             [
                 'status' => 'pending',
                 'days_ago' => 0,
-                'items' => [[$products[2], 1]],
                 'payment_type' => null,
+                'orders' => [
+                    ['store' => $officialStore, 'status' => 'pending', 'items' => [[$products[1], 1]]],
+                    ['store' => $sellerStore, 'status' => 'pending', 'items' => [[$products[4], 1]]],
+                ],
             ],
             [
                 'status' => 'paid',
-                'days_ago' => 1,
-                'items' => [[$products[1], 1]],
-                'payment_type' => 'credit_card',
-            ],
-            [
-                'status' => 'shipped',
                 'days_ago' => 3,
-                'items' => [[$products[0], 2]],
-                'payment_type' => 'gopay',
-            ],
-            [
-                'status' => 'completed',
-                'days_ago' => 7,
-                'items' => [[$products[4], 1], [$products[5], 2]],
-                'payment_type' => 'bank_transfer',
+                'payment_type' => 'credit_card',
+                'orders' => [
+                    ['store' => $officialStore, 'status' => 'paid', 'items' => [[$products[0], 2]]],
+                    ['store' => $sellerStore, 'status' => 'shipped', 'items' => [[$products[5], 2]]],
+                ],
             ],
         ];
 
         $shippingCost = (int) config('shop.shipping_flat_cost');
 
-        foreach ($seededOrders as $index => $data) {
-            $subtotal = collect($data['items'])->sum(fn (array $item): int => $item[0]->price * $item[1]);
-            $createdAt = now()->subDays($data['days_ago']);
+        foreach ($seededPayments as $index => $paymentData) {
+            $createdAt = now()->subDays($paymentData['days_ago']);
+            $subtotal = 0;
+            $orderPayloads = [];
 
-            $order = Order::create([
+            foreach ($paymentData['orders'] as $orderData) {
+                $orderSubtotal = collect($orderData['items'])->sum(fn (array $item): int => $item[0]->price * $item[1]);
+                $subtotal += $orderSubtotal;
+                $orderPayloads[] = [
+                    'store_id' => $orderData['store']->id,
+                    'status' => $orderData['status'],
+                    'subtotal' => $orderSubtotal,
+                    'items' => $orderData['items'],
+                ];
+            }
+
+            $shippingTotal = $shippingCost * count($orderPayloads);
+
+            $payment = Payment::create([
                 'code' => 'INV-'.$createdAt->format('Ymd').'-'.str_pad((string) ($index + 1), 4, '0', STR_PAD_LEFT),
                 'user_id' => $user->id,
                 'receiver_name' => $user->name,
@@ -195,25 +203,40 @@ class DatabaseSeeder extends Seeder
                 'city' => 'Bandung',
                 'postal_code' => '40123',
                 'subtotal' => $subtotal,
-                'shipping_cost' => $shippingCost,
-                'total' => $subtotal + $shippingCost,
-                'status' => $data['status'],
-                'midtrans_transaction_id' => $data['payment_type'] === null ? null : 'demo-transaction-'.$index,
-                'payment_type' => $data['payment_type'],
+                'shipping_cost' => $shippingTotal,
+                'total' => $subtotal + $shippingTotal,
+                'status' => $paymentData['status'],
+                'midtrans_transaction_id' => $paymentData['payment_type'] === null ? null : 'demo-transaction-'.$index,
+                'payment_type' => $paymentData['payment_type'],
             ]);
 
-            $order->forceFill([
+            $payment->forceFill([
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
             ])->save();
 
-            foreach ($data['items'] as [$product, $qty]) {
-                $order->items()->create([
-                    'product_id' => $product->id,
-                    'product_name' => $product->name,
-                    'price' => $product->price,
-                    'qty' => $qty,
+            foreach ($orderPayloads as $orderPayload) {
+                $order = $payment->orders()->create([
+                    'store_id' => $orderPayload['store_id'],
+                    'subtotal' => $orderPayload['subtotal'],
+                    'shipping_cost' => $shippingCost,
+                    'total' => $orderPayload['subtotal'] + $shippingCost,
+                    'status' => $orderPayload['status'],
                 ]);
+
+                $order->forceFill([
+                    'created_at' => $createdAt,
+                    'updated_at' => $createdAt,
+                ])->save();
+
+                foreach ($orderPayload['items'] as [$product, $qty]) {
+                    $order->items()->create([
+                        'product_id' => $product->id,
+                        'product_name' => $product->name,
+                        'price' => $product->price,
+                        'qty' => $qty,
+                    ]);
+                }
             }
         }
     }

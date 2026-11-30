@@ -60,11 +60,11 @@ class User extends Authenticatable implements PasskeyUser
     }
 
     /**
-     * @return HasMany<Order, $this>
+     * @return HasMany<Payment, $this>
      */
-    public function orders(): HasMany
+    public function payments(): HasMany
     {
-        return $this->hasMany(Order::class);
+        return $this->hasMany(Payment::class);
     }
 
     /**

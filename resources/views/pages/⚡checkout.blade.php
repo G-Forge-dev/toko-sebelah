@@ -4,6 +4,7 @@ use App\Actions\CreateOrder;
 use App\Exceptions\InsufficientStockException;
 use App\Models\CartItem;
 use App\Models\Product;
+use App\Models\Store;
 use App\Services\MidtransService;
 use Flux\Flux;
 use Illuminate\Support\Collection;
@@ -42,19 +43,50 @@ new #[Title('Checkout')] class extends Component {
     #[Computed]
     public function items(): Collection
     {
-        return Auth::user()->cartItems()->with('product')->latest()->get();
+        return Auth::user()->cartItems()->with('product.store')->latest()->get();
+    }
+
+    /**
+     * @return Collection<int, array{store: Store, items: Collection<int, CartItem>, subtotal: int, shipping_cost: int, total: int}>
+     */
+    #[Computed]
+    public function groups(): Collection
+    {
+        $shippingCost = (int) config('shop.shipping_flat_cost');
+
+        return $this->items
+            ->groupBy(fn (CartItem $item): int => $item->product->store_id)
+            ->map(function (Collection $items) use ($shippingCost): array {
+                $store = $items->firstOrFail()->product->store;
+                $subtotal = $items->sum(fn (CartItem $item): int => $item->product->price * $item->qty);
+
+                return [
+                    'store' => $store,
+                    'items' => $items,
+                    'subtotal' => $subtotal,
+                    'shipping_cost' => $shippingCost,
+                    'total' => $subtotal + $shippingCost,
+                ];
+            })
+            ->values();
     }
 
     #[Computed]
     public function subtotal(): int
     {
-        return $this->items->sum(fn (CartItem $item): int => $item->product->price * $item->qty);
+        return $this->groups->sum('subtotal');
+    }
+
+    #[Computed]
+    public function shippingTotal(): int
+    {
+        return $this->groups->sum('shipping_cost');
     }
 
     #[Computed]
     public function total(): int
     {
-        return $this->subtotal + (int) config('shop.shipping_flat_cost');
+        return $this->subtotal + $this->shippingTotal;
     }
 
     public function placeOrder(): void
@@ -67,7 +99,7 @@ new #[Title('Checkout')] class extends Component {
             'postal_code' => ['required', 'string', 'max:10'],
         ]);
 
-        $cartItems = Auth::user()->cartItems()->with('product')->get();
+        $cartItems = Auth::user()->cartItems()->with('product.store')->get();
 
         if ($cartItems->isEmpty()) {
             $this->redirectRoute('cart');
@@ -76,7 +108,7 @@ new #[Title('Checkout')] class extends Component {
         }
 
         try {
-            $order = app(CreateOrder::class)->handle(Auth::user(), $cartItems, $validated);
+            $payment = app(CreateOrder::class)->handle(Auth::user(), $cartItems, $validated);
         } catch (InsufficientStockException) {
             $this->correctCartQuantities($cartItems);
 
@@ -86,17 +118,17 @@ new #[Title('Checkout')] class extends Component {
         }
 
         try {
-            $token = app(MidtransService::class)->createSnapToken($order);
+            $token = app(MidtransService::class)->createSnapToken($payment);
         } catch (\Throwable $exception) {
             report($exception);
 
-            Flux::toast(variant: 'danger', text: 'Pesanan dibuat, tetapi pembayaran gagal dimulai. Silakan coba lagi.');
-            $this->redirectRoute('orders.show', $order);
+            Flux::toast(variant: 'danger', text: 'Pembayaran dibuat, tetapi Snap gagal dimulai. Silakan coba lagi.');
+            $this->redirectRoute('orders.show', $payment);
 
             return;
         }
 
-        $this->dispatch('snap-token', token: $token, orderUrl: route('orders.show', $order));
+        $this->dispatch('snap-token', token: $token, paymentUrl: route('orders.show', $payment));
     }
 
     /**
@@ -180,32 +212,59 @@ new #[Title('Checkout')] class extends Component {
         </div>
 
         <aside class="lg:sticky lg:top-24 lg:self-start">
-            <div class="rounded-xl border border-stone-200 bg-white p-6">
+            <div class="space-y-5 rounded-xl border border-stone-200 bg-white p-6">
                 <flux:heading size="lg">Ringkasan Pesanan</flux:heading>
 
-                <ul class="mt-4 divide-y divide-stone-200">
-                    @foreach ($this->items as $item)
-                        <li class="flex items-start justify-between gap-3 py-3" wire:key="checkout-item-{{ $item->id }}">
+                @foreach ($this->groups as $group)
+                    <div class="space-y-3 border-t border-stone-200 pt-4 first:border-t-0 first:pt-0" wire:key="checkout-store-{{ $group['store']->id }}">
+                        <div class="flex items-start justify-between gap-3">
                             <div>
-                                <p class="font-medium">{{ $item->product->name }}</p>
-                                <p class="text-sm text-stone-500">{{ $item->qty }} &times; {{ \App\Support\Money::format($item->product->price) }}</p>
+                                <p class="font-medium text-stone-900">{{ $group['store']->name }}</p>
+                                <flux:text class="text-sm">{{ $group['items']->count() }} jenis produk</flux:text>
                             </div>
-                            <p class="font-medium">{{ \App\Support\Money::format($item->product->price * $item->qty) }}</p>
-                        </li>
-                    @endforeach
-                </ul>
+                            <flux:badge size="sm" color="zinc">{{ \App\Support\Money::format($group['shipping_cost']) }} ongkir</flux:badge>
+                        </div>
 
-                <dl class="mt-4 space-y-3 border-t border-stone-200 pt-4 text-sm">
+                        <ul class="divide-y divide-stone-100">
+                            @foreach ($group['items'] as $item)
+                                <li class="flex items-start justify-between gap-3 py-2" wire:key="checkout-item-{{ $item->id }}">
+                                    <div>
+                                        <p class="text-sm font-medium">{{ $item->product->name }}</p>
+                                        <p class="text-xs text-stone-500">{{ $item->qty }} &times; {{ \App\Support\Money::format($item->product->price) }}</p>
+                                    </div>
+                                    <p class="text-sm font-medium">{{ \App\Support\Money::format($item->product->price * $item->qty) }}</p>
+                                </li>
+                            @endforeach
+                        </ul>
+
+                        <dl class="space-y-1 text-sm">
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-stone-500">Subtotal toko</dt>
+                                <dd class="font-medium">{{ \App\Support\Money::format($group['subtotal']) }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-4">
+                                <dt class="text-stone-500">Ongkir</dt>
+                                <dd class="font-medium">{{ \App\Support\Money::format($group['shipping_cost']) }}</dd>
+                            </div>
+                            <div class="flex justify-between gap-4 border-t border-stone-100 pt-1">
+                                <dt class="font-medium">Total paket</dt>
+                                <dd class="font-semibold">{{ \App\Support\Money::format($group['total']) }}</dd>
+                            </div>
+                        </dl>
+                    </div>
+                @endforeach
+
+                <dl class="space-y-3 border-t border-stone-200 pt-4 text-sm">
                     <div class="flex justify-between gap-4">
                         <dt class="text-stone-500">Subtotal</dt>
                         <dd class="font-medium">{{ \App\Support\Money::format($this->subtotal) }}</dd>
                     </div>
                     <div class="flex justify-between gap-4">
-                        <dt class="text-stone-500">Ongkir</dt>
-                        <dd class="font-medium">{{ \App\Support\Money::format((int) config('shop.shipping_flat_cost')) }}</dd>
+                        <dt class="text-stone-500">Total ongkir</dt>
+                        <dd class="font-medium">{{ \App\Support\Money::format($this->shippingTotal) }}</dd>
                     </div>
                     <div class="flex justify-between gap-4 border-t border-stone-200 pt-3 text-base">
-                        <dt class="font-semibold">Total</dt>
+                        <dt class="font-semibold">Total pembayaran</dt>
                         <dd class="font-semibold">{{ \App\Support\Money::format($this->total) }}</dd>
                     </div>
                 </dl>
@@ -220,22 +279,3 @@ new #[Title('Checkout')] class extends Component {
     data-client-key="{{ config('midtrans.client_key') }}"
 ></script>
 @endassets
-
-<script>
-    this.$on('snap-token', (event) => {
-        const { token, orderUrl } = event.detail;
-
-        if (! window.snap) {
-            window.location.href = orderUrl;
-
-            return;
-        }
-
-        window.snap.pay(token, {
-            onSuccess: () => { window.location.href = `${orderUrl}?payment=success`; },
-            onPending: () => { window.location.href = `${orderUrl}?payment=pending`; },
-            onError: () => { window.location.href = `${orderUrl}?payment=error`; },
-            onClose: () => { window.location.href = orderUrl; },
-        });
-    });
-</script>

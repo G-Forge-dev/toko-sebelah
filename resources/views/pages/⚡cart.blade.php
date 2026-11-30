@@ -24,12 +24,6 @@ new #[Title('Keranjang')] class extends Component {
         return $this->items->sum(fn (CartItem $item): int => $item->product->price * $item->qty);
     }
 
-    #[Computed]
-    public function total(): int
-    {
-        return $this->subtotal + (int) config('shop.shipping_flat_cost');
-    }
-
     public function increment(int $itemId): void
     {
         $cartItem = $this->ownedItem($itemId);
@@ -170,15 +164,11 @@ new #[Title('Keranjang')] class extends Component {
                             <dt class="text-stone-500">Subtotal</dt>
                             <dd class="font-medium">{{ \App\Support\Money::format($this->subtotal) }}</dd>
                         </div>
-                        <div class="flex justify-between gap-4">
-                            <dt class="text-stone-500">Ongkir</dt>
-                            <dd class="font-medium">{{ \App\Support\Money::format((int) config('shop.shipping_flat_cost')) }}</dd>
-                        </div>
-                        <div class="flex justify-between gap-4 border-t border-stone-200 pt-3 text-base">
-                            <dt class="font-semibold">Total</dt>
-                            <dd class="font-semibold">{{ \App\Support\Money::format($this->total) }}</dd>
-                        </div>
                     </dl>
+
+                    <flux:callout variant="secondary" icon="information-circle" class="mt-4">
+                        Ongkir dihitung per toko saat checkout. Total akhir akan tampil sebelum pembayaran.
+                    </flux:callout>
 
                     <flux:button variant="primary" :href="route('checkout')" wire:navigate class="mt-6 w-full">
                         Checkout

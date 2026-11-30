@@ -2,14 +2,14 @@
 
 namespace App\Services;
 
-use App\Models\Order;
+use App\Models\Payment;
 use Midtrans\Config;
 use Midtrans\Snap;
 use RuntimeException;
 
 class MidtransService
 {
-    public function createSnapToken(Order $order): string
+    public function createSnapToken(Payment $payment): string
     {
         $serverKey = (string) config('midtrans.server_key');
 
@@ -24,12 +24,12 @@ class MidtransService
 
         return Snap::getSnapToken([
             'transaction_details' => [
-                'order_id' => $order->code,
-                'gross_amount' => (int) $order->total,
+                'order_id' => $payment->code,
+                'gross_amount' => (int) $payment->total,
             ],
             'customer_details' => [
-                'first_name' => $order->receiver_name,
-                'phone' => $order->phone,
+                'first_name' => $payment->receiver_name,
+                'phone' => $payment->phone,
             ],
         ]);
     }

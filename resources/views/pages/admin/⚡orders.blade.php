@@ -15,7 +15,7 @@ new #[Title('Kelola Pesanan')] class extends Component {
     #[Computed]
     public function orders(): Collection
     {
-        return Order::query()->with('user')->latest()->get();
+        return Order::query()->with(['payment.user', 'store'])->latest()->get();
     }
 
     public function markShipped(int $orderId): void
@@ -64,7 +64,7 @@ new #[Title('Kelola Pesanan')] class extends Component {
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
             <flux:heading size="xl">Kelola Pesanan</flux:heading>
-            <flux:subheading>Proses pesanan yang sudah dibayar dan dikirim.</flux:subheading>
+            <flux:subheading>Proses paket per toko yang sudah dibayar dan dikirim.</flux:subheading>
         </div>
 
         <flux:button variant="ghost" icon="shopping-bag" :href="route('admin.products')" wire:navigate>
@@ -81,6 +81,7 @@ new #[Title('Kelola Pesanan')] class extends Component {
             <flux:table container:class="overflow-x-auto">
                 <flux:table.columns>
                     <flux:table.column>Kode</flux:table.column>
+                    <flux:table.column>Toko</flux:table.column>
                     <flux:table.column>Pembeli</flux:table.column>
                     <flux:table.column>Tanggal</flux:table.column>
                     <flux:table.column>Total</flux:table.column>
@@ -93,16 +94,17 @@ new #[Title('Kelola Pesanan')] class extends Component {
                         <flux:table.row :key="$order->id">
                             <flux:table.cell class="whitespace-nowrap">
                                 <a
-                                    href="{{ route('orders.show', $order) }}"
+                                    href="{{ route('orders.show', $order->payment) }}"
                                     wire:navigate
                                     class="font-medium text-lime-700 hover:underline"
                                 >
-                                    {{ $order->code }}
+                                    {{ $order->payment->code }}
                                 </a>
                             </flux:table.cell>
+                            <flux:table.cell class="whitespace-nowrap font-medium">{{ $order->store->name }}</flux:table.cell>
                             <flux:table.cell class="whitespace-nowrap">
-                                <p class="font-medium">{{ $order->user->name }}</p>
-                                <p class="text-xs text-stone-500">{{ $order->user->email }}</p>
+                                <p class="font-medium">{{ $order->payment->user->name }}</p>
+                                <p class="text-xs text-stone-500">{{ $order->payment->user->email }}</p>
                             </flux:table.cell>
                             <flux:table.cell class="whitespace-nowrap">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</flux:table.cell>
                             <flux:table.cell class="whitespace-nowrap">{{ \App\Support\Money::format($order->total) }}</flux:table.cell>

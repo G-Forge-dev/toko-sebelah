@@ -4,7 +4,8 @@ namespace Database\Factories;
 
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\User;
+use App\Models\Payment;
+use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -23,13 +24,8 @@ class OrderFactory extends Factory
         $shippingCost = (int) config('shop.shipping_flat_cost');
 
         return [
-            'code' => 'INV-'.now()->format('Ymd').'-'.fake()->unique()->numerify('####'),
-            'user_id' => User::factory(),
-            'receiver_name' => fake()->name(),
-            'phone' => fake()->numerify('08##########'),
-            'address' => fake()->streetAddress(),
-            'city' => fake()->city(),
-            'postal_code' => fake()->numerify('#####'),
+            'payment_id' => Payment::factory(),
+            'store_id' => Store::factory(),
             'subtotal' => $subtotal,
             'shipping_cost' => $shippingCost,
             'total' => $subtotal + $shippingCost,
@@ -49,8 +45,6 @@ class OrderFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'status' => 'paid',
-            'midtrans_transaction_id' => fake()->uuid(),
-            'payment_type' => 'credit_card',
         ]);
     }
 

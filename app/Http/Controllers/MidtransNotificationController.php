@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\UpdateOrderPaymentStatus;
-use App\Models\Order;
+use App\Actions\UpdatePaymentStatus;
+use App\Models\Payment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class MidtransNotificationController extends Controller
 {
-    public function __invoke(Request $request, UpdateOrderPaymentStatus $updateOrderPaymentStatus): JsonResponse
+    public function __invoke(Request $request, UpdatePaymentStatus $updatePaymentStatus): JsonResponse
     {
         $orderId = (string) $request->input('order_id', '');
         $statusCode = (string) $request->input('status_code', '');
@@ -27,13 +27,13 @@ class MidtransNotificationController extends Controller
             return response()->json(['message' => 'Invalid signature.'], 403);
         }
 
-        $order = Order::query()->where('code', $orderId)->first();
+        $payment = Payment::query()->where('code', $orderId)->first();
 
-        if ($order === null) {
-            return response()->json(['message' => 'Order not found.'], 404);
+        if ($payment === null) {
+            return response()->json(['message' => 'Payment not found.'], 404);
         }
 
-        if ((float) $grossAmount !== (float) $order->total) {
+        if ((float) $grossAmount !== (float) $payment->total) {
             return response()->json(['message' => 'Invalid gross amount.'], 422);
         }
 
@@ -49,8 +49,8 @@ class MidtransNotificationController extends Controller
             return response()->json(['message' => 'Notification ignored.']);
         }
 
-        $updateOrderPaymentStatus->handle(
-            $order,
+        $updatePaymentStatus->handle(
+            $payment,
             $status,
             $request->input('transaction_id'),
             $request->input('payment_type'),
