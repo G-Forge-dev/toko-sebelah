@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Order;
+use App\Models\Payment;
 use App\Models\User;
 
 test('regular users cannot open the admin area', function () {
@@ -17,34 +17,34 @@ test('admins can open the admin area', function () {
     $this->actingAs($admin)->get(route('admin.orders'))->assertOk();
 });
 
-test('users cannot view another users order', function () {
+test('users cannot view another users payment', function () {
     $owner = User::factory()->create();
     $otherUser = User::factory()->create();
-    $order = Order::factory()->create(['user_id' => $owner->id]);
+    $payment = Payment::factory()->create(['user_id' => $owner->id]);
 
-    $this->actingAs($otherUser)->get(route('orders.show', $order))->assertForbidden();
+    $this->actingAs($otherUser)->get(route('orders.show', $payment))->assertForbidden();
 });
 
-test('users can view their own order', function () {
+test('users can view their own payment', function () {
     $user = User::factory()->create();
-    $order = Order::factory()->create(['user_id' => $user->id]);
+    $payment = Payment::factory()->create(['user_id' => $user->id]);
 
-    $this->actingAs($user)->get(route('orders.show', $order))->assertOk();
+    $this->actingAs($user)->get(route('orders.show', $payment))->assertOk();
 });
 
-test('admins can view any order', function () {
+test('admins can view any payment', function () {
     $admin = User::factory()->admin()->create();
-    $order = Order::factory()->create();
+    $payment = Payment::factory()->create();
 
-    $this->actingAs($admin)->get(route('orders.show', $order))->assertOk();
+    $this->actingAs($admin)->get(route('orders.show', $payment))->assertOk();
 });
 
-test('users can view their order list', function () {
+test('users can view their payment list', function () {
     $user = User::factory()->create();
-    $order = Order::factory()->create(['user_id' => $user->id]);
+    $payment = Payment::factory()->create(['user_id' => $user->id]);
 
     $this->actingAs($user)
         ->get(route('orders.index'))
         ->assertOk()
-        ->assertSee($order->code);
+        ->assertSee($payment->code);
 });

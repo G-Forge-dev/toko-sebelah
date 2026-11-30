@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\Order;
+use App\Models\Payment;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
@@ -9,22 +9,22 @@ use Livewire\Component;
 
 new #[Title('Pesanan Saya')] class extends Component {
     /**
-     * @return Collection<int, Order>
+     * @return Collection<int, Payment>
      */
     #[Computed]
-    public function orders(): Collection
+    public function payments(): Collection
     {
-        return Auth::user()->orders()->latest()->get();
+        return Auth::user()->payments()->withCount('orders')->latest()->get();
     }
 }; ?>
 
 <div>
     <div class="mb-6">
         <flux:heading size="xl">Pesanan Saya</flux:heading>
-        <flux:subheading>Semua transaksi yang pernah kamu buat.</flux:subheading>
+        <flux:subheading>Semua pembelian yang pernah kamu buat.</flux:subheading>
     </div>
 
-    @if ($this->orders->isEmpty())
+    @if ($this->payments->isEmpty())
         <div class="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
             <flux:icon.clipboard-document-list class="mx-auto size-10 text-stone-400" />
             <flux:heading class="mt-4">Belum ada pesanan</flux:heading>
@@ -39,22 +39,24 @@ new #[Title('Pesanan Saya')] class extends Component {
                 <flux:table.columns>
                     <flux:table.column>Kode</flux:table.column>
                     <flux:table.column>Tanggal</flux:table.column>
+                    <flux:table.column>Paket</flux:table.column>
                     <flux:table.column>Total</flux:table.column>
                     <flux:table.column>Status</flux:table.column>
                     <flux:table.column></flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>
-                    @foreach ($this->orders as $order)
-                        <flux:table.row :key="$order->id">
-                            <flux:table.cell class="whitespace-nowrap font-medium">{{ $order->code }}</flux:table.cell>
-                            <flux:table.cell class="whitespace-nowrap">{{ $order->created_at->translatedFormat('d M Y, H:i') }}</flux:table.cell>
-                            <flux:table.cell class="whitespace-nowrap">{{ \App\Support\Money::format($order->total) }}</flux:table.cell>
+                    @foreach ($this->payments as $payment)
+                        <flux:table.row :key="$payment->id">
+                            <flux:table.cell class="whitespace-nowrap font-medium">{{ $payment->code }}</flux:table.cell>
+                            <flux:table.cell class="whitespace-nowrap">{{ $payment->created_at->translatedFormat('d M Y, H:i') }}</flux:table.cell>
+                            <flux:table.cell class="whitespace-nowrap">{{ $payment->orders_count }} toko</flux:table.cell>
+                            <flux:table.cell class="whitespace-nowrap">{{ \App\Support\Money::format($payment->total) }}</flux:table.cell>
                             <flux:table.cell class="whitespace-nowrap">
-                                <x-status-badge :status="$order->status" />
+                                <x-status-badge :status="$payment->status" />
                             </flux:table.cell>
                             <flux:table.cell class="whitespace-nowrap text-right">
-                                <flux:button size="sm" variant="ghost" :href="route('orders.show', $order)" wire:navigate>
+                                <flux:button size="sm" variant="ghost" :href="route('orders.show', $payment)" wire:navigate>
                                     Detail
                                 </flux:button>
                             </flux:table.cell>

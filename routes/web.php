@@ -18,7 +18,7 @@ Route::middleware('auth')->group(function () {
     Route::livewire('cart', 'pages::cart')->name('cart');
     Route::livewire('checkout', 'pages::checkout')->name('checkout');
     Route::livewire('orders', 'pages::order-index')->name('orders.index');
-    Route::livewire('orders/{order}', 'pages::order-show')->name('orders.show');
+    Route::livewire('orders/{payment}', 'pages::order-show')->name('orders.show');
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {

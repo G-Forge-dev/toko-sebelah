@@ -1,6 +1,6 @@
 # Toko Sebelah
 
-Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4, dan Flux. Pengunjung dapat melihat katalog dari beberapa toko, membuka toko sendiri, memasukkan produk ke keranjang, checkout dengan alamat pengiriman, lalu membayar melalui **Midtrans Snap sandbox**. Status pesanan hanya berubah lewat **webhook Midtrans** yang diverifikasi dengan signature, bukan lewat callback browser. Admin dapat mengelola produk beserta gambar dan memproses pesanan sesuai alur status.
+Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4, dan Flux. Pengunjung dapat melihat katalog dari beberapa toko, membuka toko sendiri, memasukkan produk ke keranjang, checkout dengan alamat pengiriman, lalu membayar melalui **Midtrans Snap sandbox**. Satu pembayaran dapat berisi paket dari beberapa toko sekaligus. Status pesanan hanya berubah lewat **webhook Midtrans** yang diverifikasi dengan signature, bukan lewat callback browser. Admin dapat mengelola produk beserta gambar dan memproses pesanan sesuai alur status.
 
 **Live demo:** <https://toko-sebelah.onrender.com> — ganti dengan URL Render setelah deployment.
 
@@ -10,9 +10,9 @@ Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4
 | --- | --- |
 | ![Katalog](docs/screenshots/catalog.png) | ![Keranjang](docs/screenshots/cart.png) |
 
-| Checkout | Detail pesanan |
+| Checkout | Detail pembelian |
 | --- | --- |
-| ![Checkout](docs/screenshots/checkout.png) | ![Detail pesanan](docs/screenshots/order-detail.png) |
+| ![Checkout](docs/screenshots/checkout.png) | ![Detail pembelian](docs/screenshots/order-detail.png) |
 
 | Panel admin pesanan | Modal produk admin |
 | --- | --- |
@@ -33,11 +33,11 @@ Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4
 - Katalog dan detail produk dengan gambar yang disimpan sebagai blob di database.
 - Halaman toko publik dan flow "Buka Toko" untuk user login; setiap produk terhubung ke satu toko.
 - Keranjang permanen per akun; guest diarahkan ke login sebelum berbelanja.
-- Checkout atomik: stok, order, snapshot item, dan pengosongan keranjang dalam satu transaksi database.
+- Checkout atomik: stok, satu payment, pesanan per toko, snapshot item, dan pengosongan keranjang dalam satu transaksi database.
 - Pembayaran Midtrans Snap sandbox dengan Snap token yang dibuat di server.
-- Webhook Midtrans dengan verifikasi signature SHA-512, pengecekan nominal, dan status yang idempotent.
+- Webhook Midtrans dengan verifikasi signature SHA-512, pengecekan nominal, dan status payment + semua pesanan per toko yang idempotent.
 - Pengembalian stok otomatis saat pembayaran `expire` atau `cancel`.
-- Halaman pesanan user dan panel admin untuk CRUD produk serta pemrosesan pesanan.
+- Halaman pembelian user dengan detail paket per toko dan panel admin untuk CRUD produk serta pemrosesan paket.
 - Upload gambar produk ke database (`bytea` di PostgreSQL, `BLOB` di SQLite).
 - Snapshot nama dan harga produk di `order_items`, sehingga riwayat pesanan tidak berubah saat produk diubah atau dihapus.
 - Seeder idempoten dan akun demo siap pakai.
@@ -59,7 +59,7 @@ Toko Sebelah adalah toko online demo yang dibangun dengan Laravel 13, Livewire 4
 | User | `user@tokosebelah.test` | `password` |
 | Penjual | `seller@tokosebelah.test` | `password` |
 
-Akun user sudah memiliki 2 item keranjang dan 4 pesanan contoh dengan status `pending`, `paid`, `shipped`, dan `completed`. Akun penjual memiliki toko **Kedai Kanvas**.
+Akun user sudah memiliki 2 item keranjang campuran dua toko dan 2 pembelian contoh berisi 4 paket dari 2 toko, dengan status `pending`, `paid`, dan `shipped`. Akun penjual memiliki toko **Kedai Kanvas**.
 
 Kartu uji Midtrans sandbox:
 
@@ -109,7 +109,7 @@ MIDTRANS_IS_PRODUCTION=false
 sha512(order_id + status_code + gross_amount + SignatureSecretKey)
 ```
 
-Aplikasi menghitung signature tersebut secara manual dengan `hash()` dan `hash_equals()`. Nilai `gross_amount` diverifikasi persis seperti string yang diterima, lalu dibandingkan sebagai angka dengan `orders.total`.
+Aplikasi menghitung signature tersebut secara manual dengan `hash()` dan `hash_equals()`. Nilai `gross_amount` diverifikasi persis seperti string yang diterima, lalu dibandingkan sebagai angka dengan `payments.total`.
 
 ## Testing
 
@@ -170,7 +170,7 @@ https://<nama-service>.onrender.com/payments/midtrans/notification
 ## Struktur Penting
 
 - `app/Actions/CreateOrder.php` — transaksi atomik stok + order + snapshot + pengosongan keranjang.
-- `app/Actions/UpdateOrderPaymentStatus.php` — penerapan status webhook yang idempotent dan pengembalian stok.
+- `app/Actions/UpdatePaymentStatus.php` — penerapan status webhook ke payment dan semua pesanan per toko, plus pengembalian stok yang idempotent.
 - `app/Http/Controllers/MidtransNotificationController.php` — verifikasi signature dan pemetaan status Midtrans.
 - `app/Services/MidtransService.php` — pembuatan Snap token di server.
 - `resources/views/pages/` — halaman Livewire: katalog, produk, keranjang, checkout, pesanan, dan admin.
