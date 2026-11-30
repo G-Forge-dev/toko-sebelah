@@ -6,6 +6,8 @@
     <body class="flex min-h-screen flex-col bg-stone-50 text-stone-900 antialiased">
         <header class="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur">
             <div class="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+                @php($userStore = auth()->user()?->store)
+
                 <x-app-logo :href="route('home')" wire:navigate />
 
                 <nav class="hidden items-center gap-1 sm:flex">
@@ -17,6 +19,16 @@
                         <flux:button variant="ghost" :href="route('orders.index')" wire:navigate icon="clipboard-document-list">
                             Pesanan Saya
                         </flux:button>
+
+                        @if ($userStore)
+                            <flux:button variant="ghost" :href="route('stores.show', $userStore)" wire:navigate icon="building-storefront">
+                                Toko Saya
+                            </flux:button>
+                        @else
+                            <flux:button variant="ghost" :href="route('stores.create')" wire:navigate icon="plus">
+                                Buka Toko
+                            </flux:button>
+                        @endif
 
                         @if (auth()->user()->isAdmin())
                             <flux:button variant="ghost" :href="route('admin.products')" wire:navigate icon="wrench-screwdriver">
@@ -46,6 +58,17 @@
                             <flux:menu.item :href="route('orders.index')" wire:navigate icon="clipboard-document-list">
                                 Pesanan Saya
                             </flux:menu.item>
+
+                            @if ($userStore)
+                                <flux:menu.item :href="route('stores.show', $userStore)" wire:navigate icon="building-storefront">
+                                    Toko Saya
+                                </flux:menu.item>
+                            @else
+                                <flux:menu.item :href="route('stores.create')" wire:navigate icon="building-storefront">
+                                    Buka Toko
+                                </flux:menu.item>
+                            @endif
+
                             <flux:menu.item :href="route('profile.edit')" wire:navigate icon="cog">
                                 Pengaturan
                             </flux:menu.item>

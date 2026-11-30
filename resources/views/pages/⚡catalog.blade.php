@@ -13,7 +13,7 @@ new #[Title('Katalog Produk')] class extends Component {
     #[Computed]
     public function products(): Collection
     {
-        return Product::query()->latest()->get();
+        return Product::query()->with('store')->latest()->get();
     }
 }; ?>
 

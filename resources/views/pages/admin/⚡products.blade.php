@@ -95,7 +95,18 @@ new #[Title('Kelola Produk')] class extends Component {
         }
 
         if ($this->editingId === null) {
-            Product::create($data);
+            $store = Auth::user()->store()->first();
+
+            if ($store === null) {
+                Flux::toast(variant: 'danger', text: 'Akun admin belum memiliki toko untuk menampung produk.');
+
+                return;
+            }
+
+            Product::create([
+                ...$data,
+                'store_id' => $store->id,
+            ]);
             $message = 'Produk berhasil ditambahkan.';
         } else {
             Product::query()->findOrFail($this->editingId)->update($data);

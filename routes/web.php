@@ -6,6 +6,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::livewire('/', 'pages::catalog')->name('home');
 
+Route::livewire('stores/create', 'pages::store-create')
+    ->middleware('auth')
+    ->name('stores.create');
+Route::livewire('stores/{store}', 'pages::store-show')->name('stores.show');
+
 Route::get('products/{product}/image', ProductImageController::class)->name('products.image');
 Route::livewire('products/{product}', 'pages::product-show')->name('products.show');
 
